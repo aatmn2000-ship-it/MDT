@@ -1,0 +1,40 @@
+<resources>
+    <string name="app_name">Medical MDT AI</string>
+
+    <string name="login_title">Institutional sign-in</string>
+    <string name="login_subtitle">Access is limited to authorised members of participating institutions. Authentication is enforced on the server.</string>
+    <string name="email_hint">name@hospital.edu</string>
+    <string name="password_hint">Password</string>
+    <string name="sign_in">Sign in</string>
+
+    <string name="consent_title">Consent &amp; policy</string>
+    <string name="consent_subtitle">All items must be accepted. Your acceptance is recorded with the policy version and a timestamp.</string>
+    <string name="accept_and_continue">Accept and continue</string>
+
+    <string name="mode_medical_question">Medical Question</string>
+    <string name="mode_medical_question_desc">Focused clinical knowledge / management question.</string>
+    <string name="mode_clinical_scenario">Clinical Scenario</string>
+    <string name="mode_clinical_scenario_desc">Patient-specific scenario requiring multidisciplinary reasoning.</string>
+    <string name="disabled_remotely">Disabled remotely</string>
+    <string name="available">Available</string>
+
+    <string name="select_specialists">Select specialists</string>
+    <string name="select_specialists_help">Availability is controlled by the platform administrator and cannot be overridden.</string>
+    <string name="start_mdt">START MDT</string>
+    <string name="temporarily_unavailable">Temporarily unavailable</string>
+
+    <string name="step_round1">Round 1 — independent specialty analyses</string>
+    <string name="step_round2">Round 2 — structured cross-specialty critique</string>
+    <string name="step_leader">Leader adjudication</string>
+    <string name="step_safety">Independent safety review</string>
+    <string name="step_final">Final structured answer</string>
+
+    <string name="disclaimer_short">AI output — clinician verification required.</string>
+    <string name="disclaimer_long">AI-assisted clinical decision support and research software. This output does not replace clinical assessment, local protocols, specialist consultation, or professional judgement.</string>
+    <string name="feedback_prompt">Was this useful?</string>
+    <string name="report_problem">Report problem</string>
+
+    <string name="error_generic">Something went wrong. Please try again.</string>
+    <string name="error_no_provider">No model provider is configured on the server. Contact your administrator.</string>
+    <string name="error_system_disabled">The service has been disabled by the administrator.</string>
+</resources>

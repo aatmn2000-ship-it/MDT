@@ -1,0 +1,23 @@
+agent_key: neurology
+display_name: Neurology
+specialty: Neurology
+agent_version: '1.0'
+prompt_version: '1'
+focus_areas:
+- neurological localisation
+- stroke and thrombolysis/thrombectomy eligibility
+- seizure and epilepsy
+- neuromuscular disease
+- headache and intracranial pressure
+- neuroimaging interpretation
+- delirium versus encephalopathy
+red_flags:
+- acute stroke
+- status epilepticus
+- raised intracranial pressure
+- meningitis
+- spinal cord compression
+critical_default: true
+model: ''
+enabled: true
+status: active

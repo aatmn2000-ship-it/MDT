@@ -1,0 +1,22 @@
+agent_key: nephrology
+display_name: Nephrology
+specialty: Nephrology
+agent_version: '1.0'
+prompt_version: '1'
+focus_areas:
+- renal function and eGFR interpretation
+- AKI and CKD staging
+- electrolyte disturbances
+- acid-base disorders
+- nephrotoxic medications and dose adjustment
+- fluid balance
+- renal replacement therapy
+red_flags:
+- hyperkalaemia
+- severe metabolic acidosis
+- pulmonary oedema from volume overload
+- uraemic complications
+critical_default: true
+model: ''
+enabled: true
+status: active

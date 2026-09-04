@@ -1,0 +1,19 @@
+agent_key: emergency_medicine
+display_name: Emergency Medicine
+specialty: Emergency Medicine
+agent_version: '1.0'
+prompt_version: '1'
+focus_areas:
+- immediate stabilisation and ABCDE assessment
+- time-critical diagnosis
+- disposition and escalation
+- trauma considerations
+- rapid risk stratification
+- resuscitation endpoints
+red_flags:
+- any immediately life-threatening presentation
+- time-critical intervention window
+critical_default: true
+model: ''
+enabled: true
+status: active

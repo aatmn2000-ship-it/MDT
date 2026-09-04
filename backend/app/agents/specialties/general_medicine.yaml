@@ -1,0 +1,19 @@
+agent_key: general_medicine
+display_name: General Medicine
+specialty: General Medicine
+agent_version: '1.0'
+prompt_version: '1'
+focus_areas:
+- holistic synthesis of multimorbidity
+- common presentations and their mimics
+- medication reconciliation and polypharmacy
+- care coordination and follow-up
+- preventive care and screening
+red_flags:
+- deteriorating observations
+- unexplained weight loss
+- new confusion in the elderly
+critical_default: true
+model: ''
+enabled: true
+status: active

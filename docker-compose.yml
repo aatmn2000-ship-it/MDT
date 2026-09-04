@@ -1,0 +1,37 @@
+services:
+  api:
+    build:
+      context: ./backend
+    ports:
+      - "8000:8000"
+    environment:
+      MDT_ENVIRONMENT: ${MDT_ENVIRONMENT:-dev}
+      MDT_DATABASE_URL: postgresql+asyncpg://mdt:${POSTGRES_PASSWORD:-mdt}@db:5432/mdt
+      MDT_JWT_SECRET: ${MDT_JWT_SECRET:?set MDT_JWT_SECRET in your environment}
+      MDT_MODEL_PROVIDER: ${MDT_MODEL_PROVIDER:-none}
+      MDT_MODEL_API_KEY: ${MDT_MODEL_API_KEY:-}
+      MDT_MODEL_BASE_URL: ${MDT_MODEL_BASE_URL:-}
+      MDT_MODEL_NAME: ${MDT_MODEL_NAME:-gpt-4o}
+      MDT_CORS_ORIGINS: '["*"]'
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: mdt
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-mdt}
+      POSTGRES_DB: mdt
+    volumes:
+      - mdt_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U mdt -d mdt"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+volumes:
+  mdt_pgdata:

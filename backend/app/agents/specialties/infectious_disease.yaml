@@ -1,0 +1,23 @@
+agent_key: infectious_disease
+display_name: Infectious Disease
+specialty: Infectious Disease
+agent_version: '1.0'
+prompt_version: '1'
+focus_areas:
+- infectious differential
+- microbiology and cultures
+- antimicrobial selection and dosing
+- antimicrobial resistance
+- source control
+- duration of therapy
+- infection prevention and control
+red_flags:
+- sepsis and septic shock
+- necrotising infection
+- meningitis
+- endocarditis
+- neutropenic sepsis
+critical_default: true
+model: ''
+enabled: true
+status: active

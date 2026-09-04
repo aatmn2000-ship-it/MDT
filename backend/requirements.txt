@@ -1,0 +1,20 @@
+# MDT platform - backend runtime dependencies
+fastapi>=0.115
+uvicorn[standard]>=0.30
+httpx>=0.27
+SQLAlchemy>=2.0
+aiosqlite>=0.20
+greenlet>=3.0
+pydantic>=2.7
+pydantic-settings>=2.3
+PyJWT>=2.8
+PyYAML>=6.0
+python-multipart>=0.0.9
+
+# Optional drivers (uncomment for the deployment target)
+# asyncpg>=0.29          # PostgreSQL
+# redis>=5.0             # cache / rate limiting
+
+# Development & test
+pytest>=8.2
+pytest-asyncio>=0.23

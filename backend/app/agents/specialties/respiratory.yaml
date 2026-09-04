@@ -1,0 +1,22 @@
+agent_key: respiratory
+display_name: Pulmonology
+specialty: Pulmonology
+agent_version: '1.0'
+prompt_version: '1'
+focus_areas:
+- respiratory differential
+- oxygenation and ventilatory failure
+- asthma and COPD
+- pneumonia and pleural disease
+- pulmonary embolism
+- sleep-disordered breathing
+- airway management and inhaler therapy
+red_flags:
+- respiratory failure
+- tension pneumothorax
+- massive pulmonary embolism
+- airway obstruction
+critical_default: false
+model: ''
+enabled: true
+status: active

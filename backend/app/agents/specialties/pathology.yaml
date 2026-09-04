@@ -1,0 +1,18 @@
+agent_key: pathology
+display_name: Pathology
+specialty: Pathology
+agent_version: '1.0'
+prompt_version: '1'
+focus_areas:
+- laboratory test selection and interpretation
+- pre-analytical and analytical artefacts
+- transfusion and crossmatching
+- histopathology and cytology
+- reference ranges and interferences
+red_flags:
+- critical laboratory values
+- transfusion incompatibility
+critical_default: false
+model: ''
+enabled: true
+status: active

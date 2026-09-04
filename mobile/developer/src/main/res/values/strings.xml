@@ -1,0 +1,16 @@
+<resources>
+    <string name="app_name">MDT Developer</string>
+    <string name="dashboard">Developer dashboard</string>
+    <string name="system_status">System status</string>
+    <string name="emergency_disable">Emergency disable</string>
+    <string name="restore_service">Restore service</string>
+    <string name="feature_flags">Feature flags</string>
+    <string name="agents">Agents</string>
+    <string name="safety_alerts">Safety alerts</string>
+    <string name="daily_report">Daily report</string>
+    <string name="audit_log">Audit log</string>
+    <string name="evaluation">Evaluation &amp; LMArena</string>
+    <string name="institutions">Institutions</string>
+    <string name="users">Users</string>
+    <string name="note_remote_config">Remote configuration. Changes apply to every client immediately — no app update required.</string>
+</resources>

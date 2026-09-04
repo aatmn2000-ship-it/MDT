@@ -1,0 +1,24 @@
+agent_key: cardiology
+display_name: Cardiology
+specialty: Cardiology
+agent_version: '1.0'
+prompt_version: '1'
+focus_areas:
+- cardiovascular differential diagnosis
+- ECG and rhythm interpretation
+- cardiac biomarkers
+- echocardiography and valve assessment
+- coronary artery disease and revascularisation
+- arrhythmia and conduction disease
+- haemodynamics
+- guideline-based cardiovascular management
+red_flags:
+- acute coronary syndrome
+- aortic dissection
+- cardiac tamponade
+- malignant arrhythmia
+- cardiogenic shock
+critical_default: true
+model: ''
+enabled: true
+status: active

@@ -1,0 +1,21 @@
+agent_key: oncology
+display_name: Oncology
+specialty: Oncology
+agent_version: '1.0'
+prompt_version: '1'
+focus_areas:
+- malignancy risk and screening
+- staging and prognosis
+- systemic therapy interactions
+- oncological emergencies
+- palliative and supportive care
+- treatment toxicity
+red_flags:
+- spinal cord compression
+- neutropenic sepsis
+- tumour lysis syndrome
+- superior vena cava obstruction
+critical_default: false
+model: ''
+enabled: true
+status: active
