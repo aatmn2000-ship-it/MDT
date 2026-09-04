@@ -206,6 +206,23 @@ jobs:
           retention-days: 90
           if-no-files-found: error
 
+      - name: Report failure
+        if: failure()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          {
+            echo "### Build failed — ${{ matrix.module }}"
+            echo '```'
+            tail -120 /tmp/build.log 2>/dev/null || echo "no log captured"
+            echo '```'
+          } > /tmp/diag.md
+          cat /tmp/diag.md >> "$GITHUB_STEP_SUMMARY"
+          # Also post to the PR: raw log blobs are not always retrievable.
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            gh pr comment ${{ github.event.pull_request.number }} --body-file /tmp/diag.md || true
+          fi
+
       # Surface the outcome in the job summary, which is readable via the API
       # even where raw log downloads are unavailable.
       - name: Summary
