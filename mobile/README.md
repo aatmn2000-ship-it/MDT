@@ -9,6 +9,9 @@ Two modules, four release artifacts (plan §22):
 
 ## Build
 
+> **Status: builds green in CI.** All four artifacts (user APK/AAB, developer APK/AAB) are
+> produced, signature-verified with `apksigner` and uploaded by the release workflow.
+
 The reliable path is CI: **`.github/workflows/android-release.yml`** provisions JDK 17 and the
 Android SDK, builds all four artifacts, verifies the signatures and uploads them. Trigger it by
 pushing a `v*` tag or via *Actions → Android release artifacts → Run workflow*.
