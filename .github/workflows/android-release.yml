@@ -1,0 +1,279 @@
+name: Android release artifacts
+
+# Produces the four Play-compatible artifacts (plan section 22):
+#   1. User APK        2. User AAB
+#   3. Developer APK   4. Developer AAB
+#
+# Signing: keystores are supplied as base64 repository secrets. If the user
+# secrets are absent the workflow still builds (debug-signed) so the job stays
+# useful on forks and PRs, but it will NOT mark the build as releasable and the
+# release job refuses to publish unsigned/debug-signed output to Play.
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      version_name:
+        description: "versionName to stamp (e.g. 0.2.0). Defaults to the tag or 0.1.0."
+        required: false
+        type: string
+      create_release:
+        description: "Attach the artifacts to a GitHub Release"
+        required: false
+        default: false
+        type: boolean
+  pull_request:
+    paths:
+      - "mobile/**"
+      - ".github/workflows/android-release.yml"
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: android-release-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build ${{ matrix.module }} (APK + AAB)
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - module: user
+            gradle_module: ":user"
+            label: MedicalMDTAI
+            keystore_secret: USER_KEYSTORE_BASE64
+            properties_file: keystore.properties
+            keystore_file: keystore.user.jks
+          - module: developer
+            gradle_module: ":developer"
+            label: MDTDeveloperConsole
+            keystore_secret: DEVELOPER_KEYSTORE_BASE64
+            properties_file: keystore.developer.properties
+            keystore_file: keystore.developer.jks
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install platform 35 and build-tools
+        run: |
+          sdkmanager --install "platforms;android-35" "build-tools;35.0.0" "platform-tools"
+
+      # Gradle is provisioned at the version pinned in
+      # gradle/wrapper/gradle-wrapper.properties (8.7 = minimum for AGP 8.5.2)
+      # and placed on PATH, so no committed wrapper JAR is needed.
+      - name: Read pinned Gradle version
+        id: gradlever
+        run: |
+          V=$(sed -n 's/.*gradle-\([0-9.]*\)-bin\.zip.*/\1/p' mobile/gradle/wrapper/gradle-wrapper.properties)
+          test -n "$V" || { echo "::error::Could not parse Gradle version"; exit 1; }
+          echo "version=$V" >> "$GITHUB_OUTPUT"
+          echo "Pinned Gradle: $V"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: ${{ steps.gradlever.outputs.version }}
+          build-root-directory: mobile
+
+      # CI invokes `gradle` directly at the pinned version. Generating a
+      # wrapper here would add a failure mode without adding value; local
+      # developers still get one via scripts/build-android.sh.
+      - name: Validate project configuration
+        working-directory: mobile
+        run: |
+          exec > >(tee /tmp/build.log) 2>&1
+          gradle --version
+          gradle projects --no-daemon --stacktrace
+
+      - name: Decode signing keystore
+        id: signing
+        env:
+          KEYSTORE_B64: ${{ secrets[matrix.keystore_secret] }}
+          KEYSTORE_PASSWORD: ${{ matrix.module == 'user' && secrets.USER_KEYSTORE_PASSWORD || secrets.DEVELOPER_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ matrix.module == 'user' && secrets.USER_KEY_ALIAS || secrets.DEVELOPER_KEY_ALIAS }}
+        working-directory: mobile
+        run: |
+          if [ -z "$KEYSTORE_B64" ]; then
+            echo "::warning::No keystore secret for '${{ matrix.module }}'. Building DEBUG-SIGNED (not uploadable to Play)."
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "$KEYSTORE_B64" | base64 -d > "${{ matrix.keystore_file }}"
+          cat > "${{ matrix.properties_file }}" <<EOF
+          storeFile=${{ matrix.keystore_file }}
+          storePassword=$KEYSTORE_PASSWORD
+          keyAlias=$KEY_ALIAS
+          keyPassword=$KEYSTORE_PASSWORD
+          EOF
+          chmod 600 "${{ matrix.properties_file }}" "${{ matrix.keystore_file }}"
+          echo "signed=true" >> "$GITHUB_OUTPUT"
+
+      - name: Resolve version
+        id: version
+        run: |
+          NAME="${{ inputs.version_name }}"
+          if [ -z "$NAME" ] && [ "${{ startsWith(github.ref, 'refs/tags/v') }}" = "true" ]; then
+            NAME="${GITHUB_REF_NAME#v}"
+          fi
+          [ -z "$NAME" ] && NAME="0.1.0"
+          # Monotonic and unique: Play rejects a repeated versionCode.
+          CODE="${GITHUB_RUN_NUMBER}"
+          echo "name=$NAME" >> "$GITHUB_OUTPUT"
+          echo "code=$CODE" >> "$GITHUB_OUTPUT"
+          echo "Building versionName=$NAME versionCode=$CODE"
+
+      - name: Build APK
+        working-directory: mobile
+        run: |
+          exec > >(tee -a /tmp/build.log) 2>&1
+          gradle ${{ matrix.gradle_module }}:assembleRelease --no-daemon --stacktrace \
+            -PMDT_VERSION_NAME=${{ steps.version.outputs.name }} \
+            -PMDT_VERSION_CODE=${{ steps.version.outputs.code }}
+
+      - name: Build AAB
+        working-directory: mobile
+        run: |
+          exec > >(tee -a /tmp/build.log) 2>&1
+          gradle ${{ matrix.gradle_module }}:bundleRelease --no-daemon --stacktrace \
+            -PMDT_VERSION_NAME=${{ steps.version.outputs.name }} \
+            -PMDT_VERSION_CODE=${{ steps.version.outputs.code }}
+
+      # Proves the artifacts are genuinely signed and structurally valid,
+      # rather than assuming a green build means an uploadable file.
+      - name: Verify signatures and inspect artifacts
+        working-directory: mobile
+        run: |
+          BT="$ANDROID_HOME/build-tools/35.0.0"
+          APK=$(find ${{ matrix.module }}/build/outputs/apk/release -name "*.apk" | head -1)
+          AAB=$(find ${{ matrix.module }}/build/outputs/bundle/release -name "*.aab" | head -1)
+          echo "APK: $APK"
+          echo "AAB: $AAB"
+          test -f "$APK" || { echo "::error::APK missing"; exit 1; }
+          test -f "$AAB" || { echo "::error::AAB missing"; exit 1; }
+
+          echo "--- apksigner verify ---"
+          "$BT/apksigner" verify --print-certs --verbose "$APK"
+
+          echo "--- manifest ---"
+          "$BT/aapt2" dump badging "$APK" | grep -E "package:|sdkVersion|targetSdkVersion|application-label:|launchable-activity:"
+
+          echo "--- AAB is a valid zip with the expected layout ---"
+          unzip -l "$AAB" | grep -E "BundleConfig.pb|base/manifest/AndroidManifest.xml" \
+            || { echo "::error::AAB layout unexpected"; exit 1; }
+
+          if [ "${{ steps.signing.outputs.signed }}" != "true" ]; then
+            echo "::warning::'${{ matrix.module }}' is DEBUG-SIGNED — for internal testing only, not uploadable to Google Play."
+          fi
+
+      - name: Stage artifacts with release names
+        id: stage
+        working-directory: mobile
+        run: |
+          OUT="$GITHUB_WORKSPACE/artifacts"
+          mkdir -p "$OUT"
+          V="${{ steps.version.outputs.name }}-${{ steps.version.outputs.code }}"
+          SUFFIX=""
+          [ "${{ steps.signing.outputs.signed }}" != "true" ] && SUFFIX="-debugsigned"
+          cp "$(find ${{ matrix.module }}/build/outputs/apk/release -name '*.apk' | head -1)" \
+             "$OUT/${{ matrix.label }}-${V}${SUFFIX}.apk"
+          cp "$(find ${{ matrix.module }}/build/outputs/bundle/release -name '*.aab' | head -1)" \
+             "$OUT/${{ matrix.label }}-${V}${SUFFIX}.aab"
+          # R8 mapping file — required to deobfuscate Play crash reports.
+          MAP="${{ matrix.module }}/build/outputs/mapping/release/mapping.txt"
+          [ -f "$MAP" ] && cp "$MAP" "$OUT/${{ matrix.label }}-${V}-mapping.txt"
+          ls -lh "$OUT"
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.label }}
+          path: artifacts/**
+          retention-days: 90
+          if-no-files-found: error
+
+      - name: Report failure
+        if: failure()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          {
+            echo "### Build failed — ${{ matrix.module }}"
+            echo '```'
+            # Kotlin/AGP diagnostics ("e:" / "error:") come before the
+            # FAILURE block; include both.
+            echo "--- compiler errors ---"
+            grep -E "^(e|w): |error: |ERROR:" /tmp/build.log 2>/dev/null | head -60 || true
+            echo "--- what went wrong ---"
+            sed -n '/FAILURE:/,/^\* Try:/p' /tmp/build.log 2>/dev/null | head -40 \
+              || tail -40 /tmp/build.log 2>/dev/null || echo "no log captured"
+            echo '```'
+          } > /tmp/diag.md
+          cat /tmp/diag.md >> "$GITHUB_STEP_SUMMARY"
+          # Also post to the PR: raw log blobs are not always retrievable.
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            gh pr comment ${{ github.event.pull_request.number }} --body-file /tmp/diag.md || true
+          fi
+
+      # Surface the outcome in the job summary, which is readable via the API
+      # even where raw log downloads are unavailable.
+      - name: Summary
+        if: always()
+        run: |
+          {
+            echo "### ${{ matrix.label }} — ${{ job.status }}"
+            echo ""
+            echo "- versionName: \`${{ steps.version.outputs.name }}\`"
+            echo "- versionCode: \`${{ steps.version.outputs.code }}\`"
+            echo "- release-signed: \`${{ steps.signing.outputs.signed }}\`"
+            echo ""
+            if [ -d artifacts ]; then
+              echo '```'
+              ls -lh artifacts
+              echo '```'
+            else
+              echo "No artifacts produced."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  release:
+    name: Attach to GitHub Release
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v') || inputs.create_release
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: List artifacts
+        run: ls -lhR dist
+
+      - name: Refuse to publish debug-signed builds
+        run: |
+          if ls dist/*debugsigned* >/dev/null 2>&1; then
+            echo "::error::Debug-signed artifacts present — configure the signing secrets before releasing."
+            exit 1
+          fi
+
+      - name: Create release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/**
+          generate_release_notes: true
+          fail_on_unmatched_files: true

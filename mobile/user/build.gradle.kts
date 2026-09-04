@@ -1,20 +1,27 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
+    id("org.jetbrains.kotlin.plugin.compose")
 }
 
 android {
     // Package identifier for the USER application. Change together with
     // INSTITUTION_NAMESPACE in gradle.properties when re-branding.
     namespace = "com.institution.medmdt.user"
-    compileSdk = 34
+    compileSdk = 35
 
     defaultConfig {
         applicationId = "com.institution.medmdt.user"
         minSdk = 26
-        targetSdk = 34
-        versionCode = 1
-        versionName = "0.1.0"
+        // Google Play requires new apps and updates to target a recent API
+        // level. 35 (Android 15) satisfies the current requirement window.
+        targetSdk = 35
+        // Overridable from CI so a tagged release can stamp a unique code
+        // without editing this file (Play rejects duplicate versionCodes).
+        versionCode = (project.findProperty("MDT_VERSION_CODE") as String?)?.toInt() ?: 1
+        versionName = (project.findProperty("MDT_VERSION_NAME") as String?) ?: "0.1.0"
 
         // Endpoint is injected at build time. No API keys are shipped in the app.
         buildConfigField("String", "API_BASE_URL", "\"${project.findProperty("MDT_API_BASE_URL") ?: "https://mdt-api.institution.example.edu"}\"")
@@ -22,17 +29,25 @@ android {
         buildConfigField("boolean", "CERTIFICATE_PINNING_ENABLED", "false")
     }
 
+    // Release signing is wired from keystore.properties, which is NOT
+    // committed. Protect the release keystore in your secret manager.
+    // Generate one with scripts/generate-keystores.sh.
+    val keystoreProps = rootProject.file("keystore.properties")
+    val hasReleaseKeystore = keystoreProps.exists()
+
     signingConfigs {
-        // Release signing is wired from keystore.properties, which is NOT
-        // committed. Protect the release keystore in your secret manager.
-        create("release") {
-            val keystoreProps = rootProject.file("keystore.properties")
-            if (keystoreProps.exists()) {
-                val props = java.util.Properties().apply { keystoreProps.inputStream().use { load(it) } }
-                storeFile = file(props["storeFile"] as String)
+        if (hasReleaseKeystore) {
+            create("release") {
+                val props = Properties().apply { keystoreProps.inputStream().use { load(it) } }
+                storeFile = rootProject.file(props["storeFile"] as String)
                 storePassword = props["storePassword"] as String
                 keyAlias = props["keyAlias"] as String
                 keyPassword = props["keyPassword"] as String
+                // v1 is required for API < 24 only; minSdk is 26, but keeping
+                // both keeps `apksigner verify` output unambiguous.
+                enableV1Signing = true
+                enableV2Signing = true
+                enableV3Signing = true
             }
         }
     }
@@ -47,7 +62,19 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            signingConfig = signingConfigs.getByName("release")
+            // With a real keystore -> upload-ready, Play-acceptable artifacts.
+            // Without one -> fall back to the debug key so internal testers can
+            // still install the build. Debug-signed output is INSTALLABLE BUT
+            // NOT UPLOADABLE to Play; the CI release job asserts a real key.
+            signingConfig = if (hasReleaseKeystore) {
+                signingConfigs.getByName("release")
+            } else {
+                logger.warn(
+                    "MDT: keystore.properties not found — signing :user release with the DEBUG key. " +
+                        "This build CANNOT be uploaded to Google Play. Run scripts/generate-keystores.sh."
+                )
+                signingConfigs.getByName("debug")
+            }
         }
     }
 

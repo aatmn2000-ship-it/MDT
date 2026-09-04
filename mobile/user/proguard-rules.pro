@@ -19,3 +19,14 @@
     public static *** d(...);
     public static *** v(...);
 }
+
+# androidx.security:security-crypto pulls in Google Tink, which references
+# ErrorProne annotations that are compile-time only and absent at runtime.
+# They are annotations, so ignoring them is safe.
+-dontwarn com.google.errorprone.annotations.**
+-dontwarn javax.annotation.**
+-dontwarn com.google.j2objc.annotations.**
+
+# Tink loads key managers reflectively; keep them and their protobuf types.
+-keep class com.google.crypto.tink.** { *; }
+-dontwarn com.google.crypto.tink.**

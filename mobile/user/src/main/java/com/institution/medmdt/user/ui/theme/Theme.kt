@@ -9,11 +9,11 @@ import androidx.compose.ui.graphics.Color
 
 private val ClinicalBlue = Color(0xFF1F6FEB)
 private val Ink = Color(0xFF16212E)
-private val Muted = Color(0xFF62707F)
+private val MutedGrey = Color(0xFF62707F)
 private val Surface = Color(0xFFF5F7FA)
-private val Danger = Color(0xFFB42318)
-private val Warning = Color(0xFFB8860B)
-private val Ok = Color(0xFF1F9254)
+private val ClinicalRed = Color(0xFFB42318)
+private val ClinicalAmber = Color(0xFFB8860B)
+private val ClinicalGreen = Color(0xFF1F9254)
 
 val MdtColors = lightColorScheme(
     primary = ClinicalBlue,
@@ -21,15 +21,17 @@ val MdtColors = lightColorScheme(
     background = Surface,
     surface = Color.White,
     onSurface = Ink,
-    onSurfaceVariant = Muted,
-    error = Danger,
+    onSurfaceVariant = MutedGrey,
+    error = ClinicalRed,
 )
 
 object MdtPalette {
-    val Ok = Ok
-    val Warning = Warning
-    val Danger = Danger
-    val Muted = Muted
+    // Explicitly typed and qualified: `val Ok = Ok` resolved to the property
+    // itself rather than the file-level private val (recursive type error).
+    val Ok: Color = ClinicalGreen
+    val Warning: Color = ClinicalAmber
+    val Danger: Color = ClinicalRed
+    val Muted: Color = MutedGrey
 }
 
 @Composable

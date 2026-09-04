@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Developer console icon: terminal chevron + control slider, visually
+     distinct from the user app so the two are never confused on a device. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Chevron -->
+    <path
+        android:fillColor="#FFB020"
+        android:pathData="M38,38l-8,8l10,10l-10,10l8,8l18,-18z" />
+    <!-- Command line -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M60,66h20v8h-20z" />
+    <!-- Status dot: this app can disable the platform -->
+    <path
+        android:fillColor="#FF5252"
+        android:pathData="M74,36m-6,0a6,6 0,1 1,12 0a6,6 0,1 1,-12 0" />
+</vector>
