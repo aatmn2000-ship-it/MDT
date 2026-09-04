@@ -5,6 +5,7 @@ import android.content.pm.PackageManager
 import android.os.Build
 import android.provider.Settings
 import android.util.Log
+import com.institution.medmdt.user.BuildConfig
 
 /**
  * Client-side hardening. These are detection and delay mechanisms, NOT a
