@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -36,7 +38,7 @@ android {
     signingConfigs {
         if (hasReleaseKeystore) {
             create("release") {
-                val props = java.util.Properties().apply { keystoreProps.inputStream().use { load(it) } }
+                val props = Properties().apply { keystoreProps.inputStream().use { load(it) } }
                 storeFile = rootProject.file(props["storeFile"] as String)
                 storePassword = props["storePassword"] as String
                 keyAlias = props["keyAlias"] as String
