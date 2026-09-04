@@ -30,6 +30,7 @@ on:
 
 permissions:
   contents: write
+  pull-requests: write
 
 concurrency:
   group: android-release-${{ github.ref }}
@@ -89,55 +90,15 @@ jobs:
           gradle-version: ${{ steps.gradlever.outputs.version }}
           build-root-directory: mobile
 
-      - name: Generate Gradle wrapper
-        id: wrapper
+      # CI invokes `gradle` directly at the pinned version. Generating a
+      # wrapper here would add a failure mode without adding value; local
+      # developers still get one via scripts/build-android.sh.
+      - name: Validate project configuration
         working-directory: mobile
         run: |
-          exec > >(tee /tmp/wrapper.log) 2>&1
-          set -x
+          exec > >(tee /tmp/build.log) 2>&1
           gradle --version
-          TMP=$(mktemp -d)
-          cd "$TMP"
-          gradle wrapper --gradle-version "${{ steps.gradlever.outputs.version }}" \
-            --distribution-type bin --no-daemon --stacktrace
-          ls -R "$TMP"
-          cd "$GITHUB_WORKSPACE/mobile"
-          cp "$TMP/gradlew" .
-          cp "$TMP/gradlew.bat" . || true
-          cp "$TMP/gradle/wrapper/gradle-wrapper.jar" gradle/wrapper/gradle-wrapper.jar
-          chmod +x gradlew
-          rm -rf "$TMP"
-          git checkout -- gradle/wrapper/gradle-wrapper.properties 2>/dev/null || true
-          ./gradlew --version
-
-      - name: Report wrapper failure
-        if: failure() && steps.wrapper.outcome == 'failure'
-        run: |
-          mkdir -p "$GITHUB_WORKSPACE/diag"
-          cp /tmp/wrapper.log "$GITHUB_WORKSPACE/diag/wrapper-${{ matrix.module }}.log" 2>/dev/null || true
-          {
-            echo "### Wrapper generation failed (${{ matrix.module }})"
-            echo '```'
-            tail -100 /tmp/wrapper.log 2>/dev/null || echo "no log captured"
-            echo '```'
-          } >> "$GITHUB_STEP_SUMMARY"
-
-      # Posted through the API so the failure reason is retrievable even when
-      # raw log / artifact blob storage is unreachable.
-      - name: Post diagnostics to PR
-        if: failure() && github.event_name == 'pull_request'
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          {
-            echo "<!-- ci-diag -->"
-            echo "**Wrapper generation failed — \`${{ matrix.module }}\`**"
-            echo ""
-            echo '```'
-            tail -80 /tmp/wrapper.log 2>/dev/null || echo "no log captured"
-            echo '```'
-          } > /tmp/comment.md
-          gh pr comment ${{ github.event.pull_request.number }} --body-file /tmp/comment.md
+          gradle projects --no-daemon --stacktrace
 
       - name: Decode signing keystore
         id: signing
@@ -179,14 +140,16 @@ jobs:
       - name: Build APK
         working-directory: mobile
         run: |
-          ./gradlew ${{ matrix.gradle_module }}:assembleRelease --no-daemon --stacktrace \
+          exec > >(tee -a /tmp/build.log) 2>&1
+          gradle ${{ matrix.gradle_module }}:assembleRelease --no-daemon --stacktrace \
             -PMDT_VERSION_NAME=${{ steps.version.outputs.name }} \
             -PMDT_VERSION_CODE=${{ steps.version.outputs.code }}
 
       - name: Build AAB
         working-directory: mobile
         run: |
-          ./gradlew ${{ matrix.gradle_module }}:bundleRelease --no-daemon --stacktrace \
+          exec > >(tee -a /tmp/build.log) 2>&1
+          gradle ${{ matrix.gradle_module }}:bundleRelease --no-daemon --stacktrace \
             -PMDT_VERSION_NAME=${{ steps.version.outputs.name }} \
             -PMDT_VERSION_CODE=${{ steps.version.outputs.code }}
 
