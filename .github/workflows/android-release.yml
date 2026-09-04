@@ -90,26 +90,35 @@ jobs:
           build-root-directory: mobile
 
       - name: Generate Gradle wrapper
+        id: wrapper
         working-directory: mobile
         run: |
+          exec > >(tee /tmp/wrapper.log) 2>&1
+          set -x
           gradle --version
-          # Generated in an empty dir: running it in the project would configure
-          # the real build and couple wrapper creation to build correctness.
           TMP=$(mktemp -d)
-          ( cd "$TMP" && gradle wrapper --gradle-version "${{ steps.gradlever.outputs.version }}" \
-              --distribution-type bin --no-daemon -q )
-          cp "$TMP/gradlew" "$TMP/gradlew.bat" .
+          cd "$TMP"
+          gradle wrapper --gradle-version "${{ steps.gradlever.outputs.version }}" \
+            --distribution-type bin --no-daemon --stacktrace
+          ls -R "$TMP"
+          cd "$GITHUB_WORKSPACE/mobile"
+          cp "$TMP/gradlew" .
+          cp "$TMP/gradlew.bat" . || true
           cp "$TMP/gradle/wrapper/gradle-wrapper.jar" gradle/wrapper/gradle-wrapper.jar
           chmod +x gradlew
           rm -rf "$TMP"
           git checkout -- gradle/wrapper/gradle-wrapper.properties 2>/dev/null || true
           ./gradlew --version
 
-      # Fails fast with the real Gradle/AGP error if the build scripts are
-      # misconfigured, instead of surfacing it later inside assembleRelease.
-      - name: Validate project configuration
-        working-directory: mobile
-        run: ./gradlew projects --no-daemon --stacktrace
+      - name: Report wrapper failure
+        if: failure() && steps.wrapper.outcome == 'failure'
+        run: |
+          {
+            echo "### Wrapper generation failed (${{ matrix.module }})"
+            echo '```'
+            tail -100 /tmp/wrapper.log 2>/dev/null || echo "no log captured"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Decode signing keystore
         id: signing
