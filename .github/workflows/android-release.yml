@@ -72,37 +72,44 @@ jobs:
         run: |
           sdkmanager --install "platforms;android-35" "build-tools;35.0.0" "platform-tools"
 
-      # The wrapper JAR is a binary and is generated here rather than committed,
-      # so the repo carries no unverifiable binary blob. `gradle wrapper` uses
-      # the version pinned in gradle/wrapper/gradle-wrapper.properties.
+      # Gradle is provisioned at the version pinned in
+      # gradle/wrapper/gradle-wrapper.properties (8.7 = minimum for AGP 8.5.2)
+      # and placed on PATH, so no committed wrapper JAR is needed.
+      - name: Read pinned Gradle version
+        id: gradlever
+        run: |
+          V=$(sed -n 's/.*gradle-\([0-9.]*\)-bin\.zip.*/\1/p' mobile/gradle/wrapper/gradle-wrapper.properties)
+          test -n "$V" || { echo "::error::Could not parse Gradle version"; exit 1; }
+          echo "version=$V" >> "$GITHUB_OUTPUT"
+          echo "Pinned Gradle: $V"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: ${{ steps.gradlever.outputs.version }}
+          build-root-directory: mobile
+
       - name: Generate Gradle wrapper
         working-directory: mobile
         run: |
-          set -x
-          GRADLE_VERSION=$(sed -n 's/.*gradle-\([0-9.]*\)-bin\.zip.*/\1/p' gradle/wrapper/gradle-wrapper.properties)
-          echo "Pinned Gradle version: '$GRADLE_VERSION'"
-          test -n "$GRADLE_VERSION" || { echo "::error::Could not parse Gradle version"; exit 1; }
-          echo "Preinstalled Gradle: $(gradle --version 2>&1 | grep -i '^Gradle' || echo none)"
-
-          # Generate the wrapper in an EMPTY directory: `gradle wrapper` run in
-          # the project would configure the real build, which fails if the
-          # runner's preinstalled Gradle is incompatible with AGP 8.5.2.
+          gradle --version
+          # Generated in an empty dir: running it in the project would configure
+          # the real build and couple wrapper creation to build correctness.
           TMP=$(mktemp -d)
-          ( cd "$TMP" && gradle wrapper --gradle-version "$GRADLE_VERSION" --distribution-type bin --no-daemon -q )
+          ( cd "$TMP" && gradle wrapper --gradle-version "${{ steps.gradlever.outputs.version }}" \
+              --distribution-type bin --no-daemon -q )
           cp "$TMP/gradlew" "$TMP/gradlew.bat" .
           cp "$TMP/gradle/wrapper/gradle-wrapper.jar" gradle/wrapper/gradle-wrapper.jar
           chmod +x gradlew
           rm -rf "$TMP"
-
-          # Restore our pinned properties (the generator overwrites them).
           git checkout -- gradle/wrapper/gradle-wrapper.properties 2>/dev/null || true
-          cat gradle/wrapper/gradle-wrapper.properties
           ./gradlew --version
 
-      - name: Set up Gradle cache
-        uses: gradle/actions/setup-gradle@v4
-        with:
-          build-root-directory: mobile
+      # Fails fast with the real Gradle/AGP error if the build scripts are
+      # misconfigured, instead of surfacing it later inside assembleRelease.
+      - name: Validate project configuration
+        working-directory: mobile
+        run: ./gradlew projects --no-daemon --stacktrace
 
       - name: Decode signing keystore
         id: signing
