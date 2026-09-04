@@ -214,9 +214,13 @@ jobs:
           {
             echo "### Build failed — ${{ matrix.module }}"
             echo '```'
-            # The "What went wrong" section, not the stack trace tail.
-            sed -n '/FAILURE:/,/^\* Try:/p' /tmp/build.log 2>/dev/null | head -60 \
-              || tail -60 /tmp/build.log 2>/dev/null || echo "no log captured"
+            # Kotlin/AGP diagnostics ("e:" / "error:") come before the
+            # FAILURE block; include both.
+            echo "--- compiler errors ---"
+            grep -E "^(e|w): |error: |ERROR:" /tmp/build.log 2>/dev/null | head -60 || true
+            echo "--- what went wrong ---"
+            sed -n '/FAILURE:/,/^\* Try:/p' /tmp/build.log 2>/dev/null | head -40 \
+              || tail -40 /tmp/build.log 2>/dev/null || echo "no log captured"
             echo '```'
           } > /tmp/diag.md
           cat /tmp/diag.md >> "$GITHUB_STEP_SUMMARY"
