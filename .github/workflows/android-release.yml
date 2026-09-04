@@ -214,7 +214,9 @@ jobs:
           {
             echo "### Build failed — ${{ matrix.module }}"
             echo '```'
-            tail -120 /tmp/build.log 2>/dev/null || echo "no log captured"
+            # The "What went wrong" section, not the stack trace tail.
+            sed -n '/FAILURE:/,/^\* Try:/p' /tmp/build.log 2>/dev/null | head -60 \
+              || tail -60 /tmp/build.log 2>/dev/null || echo "no log captured"
             echo '```'
           } > /tmp/diag.md
           cat /tmp/diag.md >> "$GITHUB_STEP_SUMMARY"
