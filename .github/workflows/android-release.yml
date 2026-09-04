@@ -113,12 +113,22 @@ jobs:
       - name: Report wrapper failure
         if: failure() && steps.wrapper.outcome == 'failure'
         run: |
+          mkdir -p "$GITHUB_WORKSPACE/diag"
+          cp /tmp/wrapper.log "$GITHUB_WORKSPACE/diag/wrapper-${{ matrix.module }}.log" 2>/dev/null || true
           {
             echo "### Wrapper generation failed (${{ matrix.module }})"
             echo '```'
             tail -100 /tmp/wrapper.log 2>/dev/null || echo "no log captured"
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload diagnostics
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: diagnostics-${{ matrix.module }}
+          path: diag/**
+          if-no-files-found: warn
 
       - name: Decode signing keystore
         id: signing
