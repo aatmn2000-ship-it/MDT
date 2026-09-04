@@ -1,0 +1,21 @@
+agent_key: hematology
+display_name: Hematology
+specialty: Hematology
+agent_version: '1.0'
+prompt_version: '1'
+focus_areas:
+- anaemia and cytopenias
+- coagulopathies and bleeding risk
+- thrombosis and anticoagulation
+- transfusion thresholds
+- haematological malignancy
+- anticoagulant reversal
+red_flags:
+- major bleeding on anticoagulation
+- disseminated intravascular coagulation
+- hyperviscosity
+- neutropenic fever
+critical_default: false
+model: ''
+enabled: true
+status: active

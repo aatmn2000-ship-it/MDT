@@ -1,0 +1,18 @@
+agent_key: radiology
+display_name: Radiology
+specialty: Radiology
+agent_version: '1.0'
+prompt_version: '1'
+focus_areas:
+- appropriate imaging selection and sequencing
+- contrast safety and renal considerations
+- image interpretation and limitations
+- radiation exposure
+- image-guided intervention
+red_flags:
+- critical imaging findings requiring immediate action
+- contrast reaction risk
+critical_default: false
+model: ''
+enabled: true
+status: active

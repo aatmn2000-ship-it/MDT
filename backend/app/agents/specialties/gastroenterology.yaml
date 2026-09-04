@@ -1,0 +1,21 @@
+agent_key: gastroenterology
+display_name: Gastroenterology
+specialty: Gastroenterology
+agent_version: '1.0'
+prompt_version: '1'
+focus_areas:
+- abdominal pain differential
+- upper and lower GI bleeding
+- liver function derangement
+- pancreatobiliary disease
+- inflammatory bowel disease
+- endoscopy indications and timing
+red_flags:
+- GI haemorrhage
+- bowel perforation
+- ischaemic bowel
+- acute liver failure
+critical_default: false
+model: ''
+enabled: true
+status: active

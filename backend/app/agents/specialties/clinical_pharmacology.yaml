@@ -1,0 +1,19 @@
+agent_key: clinical_pharmacology
+display_name: Clinical Pharmacology
+specialty: Clinical Pharmacology
+agent_version: '1.0'
+prompt_version: '1'
+focus_areas:
+- drug interactions and contraindications
+- dose adjustment in organ impairment
+- adverse drug reactions
+- therapeutic drug monitoring
+- deprescribing
+red_flags:
+- narrow therapeutic index toxicity
+- serotonin syndrome
+- QT prolongation with interacting drugs
+critical_default: true
+model: ''
+enabled: true
+status: active

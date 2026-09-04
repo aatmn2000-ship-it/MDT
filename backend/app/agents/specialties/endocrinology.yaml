@@ -1,0 +1,21 @@
+agent_key: endocrinology
+display_name: Endocrinology
+specialty: Endocrinology
+agent_version: '1.0'
+prompt_version: '1'
+focus_areas:
+- diabetes and glycaemic management
+- thyroid dysfunction
+- adrenal insufficiency and steroid cover
+- calcium and bone metabolism
+- pituitary disease
+- electrolyte endocrine causes
+red_flags:
+- diabetic ketoacidosis
+- thyroid storm
+- adrenal crisis
+- severe hyponatraemia
+critical_default: false
+model: ''
+enabled: true
+status: active

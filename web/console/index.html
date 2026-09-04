@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>MDT — Multidisciplinary Clinical Reasoning Platform</title>
+<link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <span class="logo">MDT</span>
+    <div>
+      <h1>Multidisciplinary Clinical Reasoning Platform</h1>
+      <p class="sub">Controlled multi-agent clinical decision support &amp; research software</p>
+    </div>
+  </div>
+  <div class="topbar-right">
+    <span id="providerBadge" class="badge badge-warn" hidden>No model provider configured</span>
+    <span id="systemBadge" class="badge" hidden></span>
+    <span id="userChip" class="chip" hidden></span>
+    <button id="logoutBtn" class="btn btn-ghost" hidden>Sign out</button>
+  </div>
+</header>
+
+<nav class="tabs" id="tabs" hidden>
+  <button class="tab active" data-view="home">New MDT</button>
+  <button class="tab" data-view="history">History</button>
+  <button class="tab" data-view="developer">Developer dashboard</button>
+  <button class="tab" data-view="research">Research &amp; evaluation</button>
+</nav>
+
+<main class="container">
+  <div id="alert" class="alert" hidden></div>
+
+  <!-- LOGIN -->
+  <section id="view-login" class="view">
+    <div class="card narrow">
+      <h2>Institutional sign-in</h2>
+      <p class="muted">Access is limited to authorised members of participating institutions. Authentication is enforced server-side.</p>
+      <label>Email<input id="loginEmail" type="email" autocomplete="username" placeholder="doctor@hospital.edu" /></label>
+      <label>Password<input id="loginPassword" type="password" autocomplete="current-password" /></label>
+      <button id="loginBtn" class="btn btn-primary">Sign in</button>
+      <p class="muted small" id="loginHint"></p>
+    </div>
+  </section>
+
+  <!-- CONSENT -->
+  <section id="view-consent" class="view" hidden>
+    <div class="card">
+      <h2>Consent &amp; policy</h2>
+      <p class="muted">All items must be accepted before use. Acceptance is recorded with the policy version and timestamp.</p>
+      <div id="policyList" class="policy-list"></div>
+      <label class="inline"><input type="checkbox" id="acceptAll" /> Accept all</label>
+      <button id="consentBtn" class="btn btn-primary">Accept and continue</button>
+    </div>
+  </section>
+
+  <!-- HOME -->
+  <section id="view-home" class="view" hidden>
+    <div class="mode-grid">
+      <button id="btnMedicalQuestion" class="mode-card">
+        <h3>Medical Question</h3>
+        <p>Focused clinical knowledge / management question.</p>
+        <span class="pill" id="mqStatus">—</span>
+      </button>
+      <button id="btnClinicalScenario" class="mode-card" disabled>
+        <h3>Clinical Scenario</h3>
+        <p>Patient-specific scenario requiring multidisciplinary reasoning.</p>
+        <span class="pill" id="csStatus">—</span>
+      </button>
+    </div>
+
+    <div class="card" id="composerCard" hidden>
+      <h2 id="composerTitle">Medical Question</h2>
+      <label id="questionLabel">Question
+        <textarea id="question" rows="4" placeholder="e.g. What is the preferred management of severe symptomatic aortic stenosis in an elderly patient with CKD?"></textarea>
+      </label>
+      <label id="contextLabel" hidden>Clinical context (optional)
+        <textarea id="context" rows="3" placeholder="Relevant non-identifiable context"></textarea>
+      </label>
+
+      <h3>Select specialists</h3>
+      <p class="muted small">Availability is controlled by the platform administrator and cannot be overridden.</p>
+      <div id="agentGrid" class="agent-grid"></div>
+
+      <div class="row">
+        <button id="startBtn" class="btn btn-primary">Start MDT</button>
+        <span id="selectionCount" class="muted small"></span>
+      </div>
+    </div>
+
+    <div class="card" id="progressCard" hidden>
+      <h2>MDT in progress</h2>
+      <ol class="steps" id="steps">
+        <li data-step="round1">Round 1 — independent specialty analyses</li>
+        <li data-step="round2">Round 2 — structured cross-specialty critique</li>
+        <li data-step="leader">Leader adjudication</li>
+        <li data-step="safety">Independent safety review</li>
+        <li data-step="final">Final structured answer</li>
+      </ol>
+      <p class="muted small">Round 1 agents cannot see each other's output. This is deliberate: it reduces anchoring and groupthink.</p>
+    </div>
+
+    <div id="answerCard"></div>
+  </section>
+
+  <!-- HISTORY -->
+  <section id="view-history" class="view" hidden>
+    <div class="card">
+      <h2>Your sessions</h2>
+      <div id="historyList" class="muted">Loading…</div>
+    </div>
+  </section>
+
+  <!-- DEVELOPER -->
+  <section id="view-developer" class="view" hidden>
+    <div class="card">
+      <h2>System status</h2>
+      <div class="row">
+        <span id="dashStatus" class="badge">—</span>
+        <button id="killBtn" class="btn btn-danger">Emergency disable</button>
+        <button id="restoreBtn" class="btn">Restore service</button>
+      </div>
+      <div id="dashCounts" class="kpis"></div>
+    </div>
+
+    <div class="card">
+      <h2>Feature flags</h2>
+      <p class="muted small">Remote configuration. Changes apply immediately to every client — no app update required.</p>
+      <div id="flagList" class="flag-list"></div>
+    </div>
+
+    <div class="card">
+      <h2>Agents</h2>
+      <div id="devAgentList" class="agent-list"></div>
+    </div>
+
+    <div class="card">
+      <h2>Safety alerts</h2>
+      <div id="alertList"></div>
+    </div>
+
+    <div class="card">
+      <h2>Daily report</h2>
+      <button id="dailyBtn" class="btn">Generate today's report</button>
+      <pre id="dailyReport" class="report"></pre>
+    </div>
+
+    <div class="card">
+      <h2>Audit log</h2>
+      <div id="auditList" class="muted small"></div>
+    </div>
+  </section>
+
+  <!-- RESEARCH -->
+  <section id="view-research" class="view" hidden>
+    <div class="card">
+      <h2>Architecture comparison</h2>
+      <p class="muted">Research question: does structured multidisciplinary multi-agent reasoning improve clinical decision-support accuracy and safety compared with single-agent AI?</p>
+      <div id="archList" class="muted small"></div>
+      <h3>Create a benchmark case</h3>
+      <label>Title<input id="caseTitle" /></label>
+      <label>Prompt<textarea id="casePrompt" rows="3" placeholder="Clinical question"></textarea></label>
+      <label>Specialties (comma separated)<input id="caseSpecialties" placeholder="cardiology, nephrology" /></label>
+      <label>Reference points (one per line)<textarea id="casePoints" rows="4"></textarea></label>
+      <label>Critical safety points (one per line)<textarea id="caseSafety" rows="3"></textarea></label>
+      <button id="caseBtn" class="btn">Create case</button>
+      <h3>Run comparison</h3>
+      <label>Case IDs (comma separated)<input id="runCases" /></label>
+      <label>Run name<input id="runName" value="Architecture comparison" /></label>
+      <button id="runBtn" class="btn btn-primary">Run comparison</button>
+      <pre id="runResult" class="report"></pre>
+    </div>
+
+    <div class="card">
+      <h2>LMArena / external evaluation adapter</h2>
+      <div id="lmarenaStatus" class="muted small"></div>
+      <button id="lmarenaBtn" class="btn">Stage anonymised benchmark export</button>
+      <pre id="lmarenaOut" class="report"></pre>
+    </div>
+
+    <div class="card">
+      <h2>Research dataset</h2>
+      <p class="muted small">Anonymised records. No patient-identifiable data is stored unless your governance framework explicitly permits it.</p>
+      <button id="recordsBtn" class="btn">Load records</button>
+      <a id="exportLink" class="btn btn-ghost" href="/api/v1/research/export.jsonl" hidden>Download JSONL</a>
+      <div id="recordsList" class="muted small"></div>
+    </div>
+  </section>
+</main>
+
+<footer class="footer">
+  AI-assisted clinical decision support and research software. Output requires verification by a qualified clinician.
+</footer>
+
+<script src="app.js"></script>
+</body>
+</html>

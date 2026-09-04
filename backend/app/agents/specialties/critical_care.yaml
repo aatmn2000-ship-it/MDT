@@ -1,0 +1,21 @@
+agent_key: critical_care
+display_name: Critical Care
+specialty: Critical Care
+agent_version: '1.0'
+prompt_version: '1'
+focus_areas:
+- airway, breathing, circulation prioritisation
+- haemodynamic support and vasoactive therapy
+- sepsis bundles and resuscitation
+- organ support and escalation ceilings
+- sedation and delirium in ICU
+- monitoring and escalation triggers
+red_flags:
+- airway compromise
+- shock of any cause
+- rising lactate with hypoperfusion
+- need for immediate escalation
+critical_default: true
+model: ''
+enabled: true
+status: active

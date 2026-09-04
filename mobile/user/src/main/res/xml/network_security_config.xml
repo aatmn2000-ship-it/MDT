@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Baseline: HTTPS only, no cleartext traffic, system trust anchors only.
+  Certificate pinning is enabled by setting CERTIFICATE_PINNING_ENABLED=true in
+  the build config and adding the institution's SPKI hashes below. Pin rotation
+  must be planned: always keep at least one backup pin and an expiry date.
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+
+    <!--
+    <domain-config cleartextTrafficPermitted="false">
+        <domain includeSubdomains="true">mdt-api.institution.example.edu</domain>
+        <pin-set expiration="2027-01-01">
+            <pin digest="SHA-256">REPLACE_WITH_PRIMARY_SPKI_HASH</pin>
+            <pin digest="SHA-256">REPLACE_WITH_BACKUP_SPKI_HASH</pin>
+        </pin-set>
+    </domain-config>
+    -->
+</network-security-config>
