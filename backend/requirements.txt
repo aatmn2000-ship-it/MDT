@@ -17,4 +17,4 @@ python-multipart>=0.0.9
 
 # Development & test
 pytest>=8.2
-pytest-asyncio>=0.23
+pytest-asyncio>=1.4.0
