@@ -4,7 +4,7 @@ plugins {
     id("org.jetbrains.kotlin.android") version "2.0.20" apply false
     // Required from Kotlin 2.0: the Compose compiler ships as its own plugin
     // and is versioned in lockstep with Kotlin.
-    id("org.jetbrains.kotlin.plugin.compose") version "2.0.20" apply false
+    id("org.jetbrains.kotlin.plugin.compose") version "2.4.10" apply false
 }
 
 tasks.register<Delete>("clean") {
